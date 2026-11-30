@@ -114,7 +114,7 @@ m2.metric("Tipos de cliente encontrados", "4")
 m3.metric("Gasto extra con tarjeta", f"+{con.mean() - sin.mean():.1f} MXN", help="Diferencia de medias por visita")
 m4.metric("Cada minuto de espera", f"{reg_global.slope:+.1f} visitas/mes", help="Pendiente de la regresión")
 
-tabs = st.tabs(["1 · El problema", "2 · Explorar", "3 · Limpieza", "4 · Hipótesis", "5 · Segmentos", "6 · Recomendación"])
+tabs = st.tabs(["1 · El problema", "2 · Explorar", "3 · Limpieza", "4 · Hipótesis", "5 · Segmentos", "6 · Recomendación", "7 · Ética y privacidad"])
 
 # ───────────────────────── TAB 1 · U1 ─────────────────────────
 with tabs[0]:
@@ -141,6 +141,7 @@ with tabs[0]:
     c2.success("**Protocolo:** solo ID anónimo · consentimiento al registrarse · acceso solo del administrador · "
                "resultados **siempre agregados por segmento** · los segmentos dan beneficios, **nunca** exclusiones · "
                "datos conservados solo el semestre necesario.")
+    st.caption("🔒 El recorrido completo de los datos y qué medidas están implementadas está en la pestaña **7 · Ética y privacidad**.")
     st.info("**¿Por qué este dataset sirve?** Tiene las tres dimensiones clásicas para segmentar clientes (frecuencia, "
             "gasto y antigüedad), un grupo de comparación natural (con/sin tarjeta) y una variable que el administrador "
             "sí puede mover (el tiempo de espera).")
@@ -382,3 +383,80 @@ with tabs[5]:
 
 *Limitaciones:* datos simulados de un solo semestre; la segmentación depende de las tres variables elegidas; los segmentos describen, no predicen.
 """)
+
+# ───────────────────────── TAB 7 · ÉTICA Y PRIVACIDAD ─────────────────────────
+with tabs[6]:
+    st.subheader("Ética y privacidad: ¿a dónde van los datos de los clientes?")
+    st.warning("**Importante:** los datos de este proyecto son **simulados** (no hay personas reales). Esta pestaña explica "
+               "(1) qué pasa realmente con los datos aquí y (2) cómo se manejarían los datos de clientes **reales**.")
+
+    # ---- Flujo 1: lo que pasa de verdad en este proyecto ----
+    st.markdown("### 1 · Recorrido de los datos en ESTE proyecto")
+    st.graphviz_chart("""
+    digraph G {
+      rankdir=LR; bgcolor="transparent";
+      node [shape=box, style="rounded,filled", fillcolor="#F1E6DA", color="#8B5A2B", fontname="Helvetica", fontsize=11, margin="0.18,0.12"];
+      edge [color="#8B5A2B"];
+      gen   [label="generar_datos.py\\n320 clientes SIMULADOS\\n(ID anónimo, sin nombre ni contacto)"];
+      csv   [label="clientes_cafeteria_raw.csv\\nguardado en GitHub\\n(repositorio público)"];
+      app   [label="app.py en Streamlit Cloud\\nlee el CSV y calcula\\nen memoria"];
+      vista [label="Tu pantalla\\nsolo gráficas y resultados\\npor segmento", fillcolor="#DDEBDD"];
+      gen -> csv -> app -> vista;
+    }
+    """)
+    c1, c2 = st.columns(2)
+    c1.success("**Lo que SÍ pasa**\n\n- Los datos viven en un archivo CSV dentro del repositorio.\n"
+               "- La app los lee y calcula todo en memoria.\n- Lo que ves son gráficas y resultados agregados.")
+    c2.info("**Lo que NO pasa**\n\n- La app **no tiene formularios**: no pide ni recibe datos de nadie.\n"
+            "- Los filtros que mueves **no se guardan** en ningún archivo ni base de datos.\n"
+            "- El código de la app **no envía datos** a ningún otro servicio.")
+
+    # ---- Flujo 2: lo que se propone con datos reales ----
+    st.markdown("### 2 · Recorrido propuesto con datos REALES")
+    st.graphviz_chart("""
+    digraph G {
+      rankdir=LR; bgcolor="transparent";
+      node [shape=box, style="rounded,filled", fillcolor="#F1E6DA", color="#8B5A2B", fontname="Helvetica", fontsize=11, margin="0.18,0.12"];
+      edge [color="#8B5A2B"];
+      cli  [label="Cliente\\nacepta el aviso de\\nprivacidad (consentimiento)"];
+      app  [label="App de lealtad\\nsolo pide lo necesario"];
+      bd   [label="Base de datos protegida\\nID anónimo y consumo;\\ncontacto aparte y cifrado", fillcolor="#FBE3C4"];
+      an   [label="Análisis\\nresultados agregados\\npor segmento"];
+      dash [label="Dashboard con acceso\\nrestringido al administrador"];
+      dec  [label="Decisión\\nbeneficios, nunca\\nexclusiones", fillcolor="#DDEBDD"];
+      cli -> app -> bd -> an -> dash -> dec;
+    }
+    """)
+
+    st.markdown("**¿Qué datos se usan, dónde se guardarían y para qué?**")
+    st.table(pd.DataFrame({
+        "Dato": ["ID del cliente", "Visitas, gasto y antigüedad", "Tipo de cliente y turno",
+                 "Espera en fila y satisfacción", "Nombre, correo, teléfono, matrícula"],
+        "¿Se usa en este proyecto?": ["Sí, anónimo (C0001…)", "Sí", "Sí", "Sí", "No, no existen en el dataset"],
+        "Dónde se guardaría con datos reales": ["Base de datos protegida", "Base de datos protegida", "Base de datos protegida",
+                                                "Base de datos protegida", "Solo si es indispensable: tabla separada y cifrada"],
+        "Para qué se usa": ["Identificar sin revelar quién es", "Segmentar clientes (K-means)", "Comparar grupos",
+                            "Medir el efecto de la espera", "No se usa en el análisis"]}))
+
+    # ---- Estado de cada medida ----
+    st.markdown("### 3 · Medidas de protección: qué está hecho y qué es solo propuesta")
+    st.dataframe(pd.DataFrame({
+        "Medida": ["ID anónimo", "Sin nombre, correo ni matrícula", "Resultados por segmento, no por persona",
+                   "Mínimo de 30 clientes al filtrar", "Declarar que los datos son simulados",
+                   "Consentimiento informado", "Acceso solo del administrador", "Conservar datos solo el semestre necesario",
+                   "Derechos ARCO (acceso, rectificación, cancelación y oposición)", "Cifrado y copias de seguridad"],
+        "Estado": ["✅ Implementada", "✅ Implementada", "✅ Implementada", "✅ Implementada", "✅ Implementada",
+                   "📝 Propuesta con datos reales", "📝 Propuesta (este dashboard es público)",
+                   "📝 Propuesta con datos reales", "📝 Propuesta con datos reales", "📝 Propuesta con datos reales"],
+        "Dónde se ve": ["Columna id_cliente del CSV", "Dataset", "Pestañas 5 y 6", "Aviso en pantalla al filtrar",
+                        "Barra lateral y pestaña 1", "Este documento", "Este documento", "Este documento",
+                        "Este documento", "Este documento"]}),
+        hide_index=True, width="stretch")
+
+    st.markdown("### 4 · Principios éticos")
+    st.markdown("- **Minimización:** se usa solo lo necesario para responder la pregunta.\n"
+                "- **Finalidad:** los segmentos sirven para ofrecer beneficios, **nunca** para excluir ni cobrar distinto.\n"
+                "- **Transparencia:** se informa al cliente qué se recolecta y para qué.\n"
+                "- **Riesgo de re-identificación:** cruzar tipo de cliente, turno y hábitos podría señalar a una persona; "
+                "por eso se reporta siempre por grupo.")
+    st.caption("Documento completo del protocolo: archivo **PRIVACIDAD.md** en el repositorio de GitHub.")

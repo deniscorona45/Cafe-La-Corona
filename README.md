@@ -12,6 +12,7 @@ limpieza de datos, inferencia (t de Student y regresión) y K-means, presentado 
 | `Proyecto_INC2505.ipynb` | Análisis completo con interpretaciones | U1–U5 |
 | `app.py` | Dashboard de Streamlit (6 pestañas, filtros, simulador) | U6 |
 | `data/clientes_cafeteria_raw.csv` | Dataset crudo (con nulos y outliers intencionales) | U1, U3 |
+| `PRIVACIDAD.md` | Protocolo de ética y privacidad y recorrido de los datos | U1 |
 | `generar_datos.py` | Script que genera el dataset (semilla fija) | U1 |
 | `requirements.txt` | Dependencias | U6 |
 | `.streamlit/config.toml` | Tema visual del dashboard | U6 |
